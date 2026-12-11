@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Corazón de partículas — Tú &amp; Yo</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: #04020a;
+      color: #fff;
+      font-family: system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+    }
+
+    .marco {
+      position: relative;
+      width: 100%;
+      max-width: 420px;
+      height: 100vh;
+      max-height: 844px;
+      background: radial-gradient(circle at 50% 42%, #18092b 0%, #070412 65%, #030208 100%);
+      border-radius: 32px;
+      border: 1px solid rgba(255, 140, 230, 0.25);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 16px 14px;
+      box-shadow: 0 0 40px rgba(180, 60, 255, 0.15);
+    }
+
+    canvas {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+    }
+
+    .etiqueta-superior {
+      position: absolute;
+      top: calc(50% - 148px);
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 2;
+      width: max-content;
+      font-size: 0.65rem;
+      letter-spacing: 3px;
+      color: rgba(240, 200, 255, 0.78);
+      text-transform: uppercase;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.6s ease;
+    }
+
+    .etiqueta-superior.visible {
+      opacity: 1;
+    }
+
+    .centro-corazon {
+      position: absolute;
+      top: calc(50% - 18px);
+      left: 50%;
+      z-index: 2;
+      width: max-content;
+      text-align: center;
+      pointer-events: none;
+      opacity: 0;
+      transform: translate(-50%, -50%) scale(0.92);
+      transition: opacity 2.2s ease, transform 2.2s ease;
+    }
+
+    .centro-corazon.visible {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    .nombre-pareja {
+      font-size: 1.55rem;
+      font-weight: 700;
+      letter-spacing: 3px;
+      color: #fff;
+      text-shadow: 0 0 12px #ff66d9, 0 0 26px #b84dff;
+    }
+
+    .subtitulo-estrellas {
+      margin-top: 6px;
+      font-size: 0.62rem;
+      letter-spacing: 3.2px;
+      color: rgba(255, 215, 250, 0.78);
+      text-transform: uppercase;
+    }
+
+    .panel-inferior {
+      position: relative;
+      z-index: 3;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+    }
+
+    .controles {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      background: transparent;
+      padding: 0;
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), padding 0.4s ease, box-shadow 0.4s ease;
+    }
+
+    .panel-inferior.inicio .controles {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(1.06);
+      background: rgba(18, 10, 36, 0.82);
+      backdrop-filter: blur(8px);
+      padding: 14px 14px;
+      border-radius: 20px;
+      border: 1px solid rgba(255, 150, 230, 0.25);
+      box-shadow: 0 0 28px rgba(185, 77, 255, 0.25);
+    }
+
+    .panel-inferior:not(.inicio) input {
+      display: none;
+    }
+
+    input {
+      width: 105px;
+      padding: 6px 9px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 150, 230, 0.3);
+      background: rgba(255, 255, 255, 0.07);
+      color: #fff;
+      font-size: 0.8rem;
+      outline: none;
+    }
+
+    input::placeholder {
+      color: rgba(255, 255, 255, 0.45);
+    }
+
+    .btn-accion {
+      background: rgba(35, 20, 62, 0.85);
+      color: rgba(245, 215, 255, 0.95);
+      border: 1px solid rgba(255, 150, 230, 0.32);
+      border-radius: 12px;
+      padding: 6px 14px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s ease, transform 0.15s ease;
+    }
+
+    .btn-accion:hover {
+      background: rgba(145, 55, 235, 0.75);
+    }
+
+    .btn-accion:active {
+      transform: scale(0.96);
+    }
+
+    .btn-audio {
+      background: rgba(25, 15, 45, 0.75);
+      color: rgba(245, 215, 255, 0.9);
+      border: 1px solid rgba(255, 150, 230, 0.25);
+      border-radius: 12px;
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      cursor: pointer;
+      transition: background 0.2s ease, transform 0.15s ease;
+    }
+
+    .btn-audio:hover {
+      background: rgba(145, 55, 235, 0.65);
+    }
+  </style>
+</head>
+<body>
+  <div class="marco">
+    <canvas id="c"></canvas>
+
+    <audio id="musicaFondo" loop preload="auto">
+      <source src="cancion-pagina.mp3" type="audio/mpeg" />
+    </audio>
+
+    <div id="etiquetaEcg" class="etiqueta-superior">▾ EL AMOR ESTÁ EN EL CÓDIGO ▾</div>
+
+    <div id="centroTexto" class="centro-corazon">
+      <div id="pareja" class="nombre-pareja">TÚ &amp; YO</div>
+      <div class="subtitulo-estrellas">ESCRITO EN LAS ESTRELLAS</div>
+    </div>
+
+    <div id="panelInferior" class="panel-inferior inicio">
+      <div class="controles">
+        <input id="nombre1" type="text" placeholder="Nombre 1" maxlength="14" />
+        <input id="nombre2" type="text" placeholder="Nombre 2" maxlength="14" />
+        <button id="btnAccion" class="btn-accion" onclick="manejarBoton()">▶ Comenzar</button>
+        <button id="btnAudio" class="btn-audio" onclick="alternarAudio()" title="Activar/Silenciar música">♪</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("c");
+    const ctx = canvas.getContext("2d");
+    const marco = document.querySelector(".marco");
+    const centroTexto = document.getElementById("centroTexto");
+    const etiquetaEcg = document.getElementById("etiquetaEcg");
+    const panelInferior = document.getElementById("panelInferior");
+    const btnAccion = document.getElementById("btnAccion");
+    const btnAudio = document.getElementById("btnAudio");
+    const inputN1 = document.getElementById("nombre1");
+    const inputN2 = document.getElementById("nombre2");
+    const musica = document.getElementById("musicaFondo");
+
+    let estrellas = [];
+    let particulasCorazon = [];
+    let petalos = [];
+    let rastroEcg = [];
+
+    // Estados: "esperando" -> "ecg" -> "convergiendo" -> "corazon"
+    let fase = "esperando";
+    let progresoEcg = 0;
+    let tiempo = 0;
+    let framesConvergencia = 0;
+    let silenciado = false;
+    let fadeIntervalo = null;
+    let yaInteractuo = false;
+
+    function reproducirMusicaSuave() {
+      if (silenciado) return;
+      if (!musica.paused && musica.volume >= 0.6) return;
+
+      clearInterval(fadeIntervalo);
+      if (musica.paused) {
+        musica.volume = 0;
+      }
+      musica.play().then(() => {
+        yaInteractuo = true;
+      }).catch(() => {});
+
+      fadeIntervalo = setInterval(() => {
+        if (musica.volume < 0.65) {
+          musica.volume = Math.min(0.65, Number((musica.volume + 0.05).toFixed(2)));
+        } else {
+          clearInterval(fadeIntervalo);
+        }
+      }, 120);
+    }
+
+    function alternarAudio() {
+      silenciado = !silenciado;
+      if (silenciado) {
+        musica.muted = true;
+        btnAudio.textContent = "🔇";
+      } else {
+        musica.muted = false;
+        btnAudio.textContent = "♪";
+        reproducirMusicaSuave();
+      }
+    }
+
+    // Dispara la música en el primer toque, clic o tecla en la página
+    function iniciarEnPrimeraInteraccion() {
+      if (!yaInteractuo && !silenciado) {
+        reproducirMusicaSuave();
+      }
+    }
+
+    document.addEventListener("pointerdown", iniciarEnPrimeraInteraccion, { passive: true });
+    document.addEventListener("keydown", (e) => {
+      iniciarEnPrimeraInteraccion();
+      if (e.key === "Enter" && fase === "esperando") {
+        iniciarSecuencia();
+      }
+    });
+
+    function redimensionar() {
+      canvas.width = marco.clientWidth;
+      canvas.height = marco.clientHeight;
+    }
+
+    function puntoCorazon(t, escala, pulso = 1) {
+      const x = 16 * Math.pow(Math.sin(t), 3);
+      const y = -(
+        13 * Math.cos(t) -
+        5 * Math.cos(2 * t) -
+        2 * Math.cos(3 * t) -
+        Math.cos(4 * t)
+      );
+      return {
+        x: canvas.width / 2 + x * escala * pulso,
+        y: canvas.height / 2 + y * escala * pulso - 18
+      };
+    }
+
+    function offsetEcg(u) {
+      const d = u - 0.5;
+      if (Math.abs(d) > 0.16) return 0;
+      const picoPrincipal = -75 * Math.exp(-Math.pow(d / 0.022, 2));
+      const valleS = 26 * Math.exp(-Math.pow((d - 0.032) / 0.015, 2));
+      const ondaP = -12 * Math.exp(-Math.pow((d + 0.075) / 0.022, 2));
+      const ondaT = -18 * Math.exp(-Math.pow((d - 0.09) / 0.03, 2));
+      return picoPrincipal + valleS + ondaP + ondaT;
+    }
+
+    function crearEstrellas() {
+      estrellas = Array.from({ length: 120 }, () => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        r: Math.random() * 1.4 + 0.35,
+        fase: Math.random() * Math.PI * 2,
+        vel: Math.random() * 0.025 + 0.01
+      }));
+    }
+
+    function crearPetalos() {
+      petalos = Array.from({ length: 28 }, () => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        rx: Math.random() * 5 + 3,
+        ry: Math.random() * 2.5 + 1.5,
+        rot: Math.random() * Math.PI * 2,
+        vRot: (Math.random() - 0.5) * 0.04,
+        vy: Math.random() * 0.7 + 0.35,
+        vx: (Math.random() - 0.5) * 0.45,
+        alpha: Math.random() * 0.45 + 0.2,
+        color: Math.random() > 0.45 ? "#d580ff" : "#ff85e4"
+      }));
+    }
+
+    function crearParticulasCorazon() {
+      const escala = Math.min(canvas.width, canvas.height) / 36;
+      const total = 420;
+      particulasCorazon = Array.from({ length: total }, (_, i) => {
+        const t = (i / total) * Math.PI * 2 + (Math.random() - 0.5) * 0.05;
+        const factorRadio = Math.random() < 0.8 ? 1 : 0.88 + Math.random() * 0.1;
+        const base = puntoCorazon(t, escala * factorRadio, 1);
+
+        const anguloInicio = Math.random() * Math.PI * 2;
+        const distInicio = Math.random() * 180 + 35;
+
+        return {
+          t,
+          factorRadio,
+          x: canvas.width / 2 + Math.cos(anguloInicio) * distInicio,
+          y: canvas.height / 2 + Math.sin(anguloInicio) * distInicio - 18,
+          tx: base.x,
+          ty: base.y,
+          size: Math.random() * 2 + 0.9,
+          vel: Math.random() * 0.014 + 0.024,
+          color: Math.random() > 0.4 ? "#ff7ae5" : "#c77dff"
+        };
+      });
+    }
+
+    function actualizarNombres() {
+      const n1 = inputN1.value.trim();
+      const n2 = inputN2.value.trim();
+      document.getElementById("pareja").textContent = (n1 || n2)
+        ? `${n1 || "Tú"} & ${n2 || "Yo"}`
+        : "TÚ & YO";
+    }
+
+    function reiniciarCentroTexto() {
+      centroTexto.style.transition = "none";
+      centroTexto.classList.remove("visible");
+      void centroTexto.offsetWidth;
+      centroTexto.style.transition = "";
+    }
+
+    function mostrarPantallaNombres() {
+      fase = "esperando";
+      progresoEcg = 0;
+      framesConvergencia = 0;
+      rastroEcg = [];
+      particulasCorazon = [];
+      reiniciarCentroTexto();
+      etiquetaEcg.classList.remove("visible");
+      panelInferior.classList.add("inicio");
+      btnAccion.textContent = "▶ Comenzar";
+      inputN1.focus();
+    }
+
+    function iniciarSecuencia() {
+      actualizarNombres();
+      reproducirMusicaSuave();
+      panelInferior.classList.remove("inicio");
+      btnAccion.textContent = "↻ Repetir";
+      reiniciarCentroTexto();
+      etiquetaEcg.classList.add("visible");
+      fase = "ecg";
+      progresoEcg = 0;
+      framesConvergencia = 0;
+      rastroEcg = [];
+      crearParticulasCorazon();
+    }
+
+    function manejarBoton() {
+      if (fase === "esperando") {
+        iniciarSecuencia();
+      } else {
+        mostrarPantallaNombres();
+      }
+    }
+
+    function dibujarEstrellas() {
+      for (const s of estrellas) {
+        s.fase += s.vel;
+        const brillo = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(s.fase));
+        ctx.fillStyle = `rgba(255, 240, 255, ${brillo})`;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function dibujarRastroEcg(alpha = 1) {
+      if (rastroEcg.length < 2) return;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = "#ff77e9";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(rastroEcg[0].x, rastroEcg[0].y);
+      for (let i = 1; i < rastroEcg.length; i++) {
+        ctx.lineTo(rastroEcg[i].x, rastroEcg[i].y);
+      }
+      ctx.stroke();
+
+      const ultimo = rastroEcg[rastroEcg.length - 1];
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(ultimo.x, ultimo.y, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function dibujarEcg() {
+      progresoEcg += 0.005;
+      const xActual = progresoEcg * canvas.width;
+      const yActual = canvas.height / 2 + offsetEcg(progresoEcg);
+
+      rastroEcg.push({ x: xActual, y: yActual });
+      if (rastroEcg.length > 85) rastroEcg.shift();
+
+      dibujarRastroEcg(1);
+
+      if (progresoEcg >= 1) {
+        fase = "convergiendo";
+        framesConvergencia = 0;
+        etiquetaEcg.classList.remove("visible");
+        centroTexto.classList.add("visible");
+      }
+    }
+
+    function dibujarCorazon() {
+      tiempo += 0.035;
+      if (fase === "convergiendo") {
+        framesConvergencia++;
+        const alphaRastro = Math.max(0, 1 - framesConvergencia / 18);
+        if (alphaRastro > 0) {
+          dibujarRastroEcg(alphaRastro);
+        }
+      }
+
+      const pulso = fase === "corazon" ? 1 + 0.022 * Math.sin(tiempo * 1.5) : 1;
+      const escala = Math.min(canvas.width, canvas.height) / 36;
+
+      let llegadas = 0;
+
+      for (const p of particulasCorazon) {
+        const meta = puntoCorazon(p.t, escala * p.factorRadio, pulso);
+        p.tx = meta.x;
+        p.ty = meta.y;
+
+        const dx = p.tx - p.x;
+        const dy = p.ty - p.y;
+        const dist = Math.hypot(dx, dy);
+
+        const suavizado = fase === "convergiendo"
+          ? p.vel * (0.45 + 0.55 * Math.min(1, dist / 90))
+          : 0.16;
+
+        p.x += dx * suavizado;
+        p.y += dy * suavizado;
+
+        if (dist < 8) {
+          llegadas++;
+        }
+
+        ctx.save();
+        ctx.globalAlpha = 0.24;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size * 2.4, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.globalAlpha = 0.95;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      if (fase === "convergiendo" && llegadas > particulasCorazon.length * 0.82) {
+        fase = "corazon";
+      }
+    }
+
+    function dibujarPetalos() {
+      for (const pet of petalos) {
+        pet.x += pet.vx + Math.sin(tiempo + pet.y * 0.02) * 0.25;
+        pet.y += pet.vy;
+        pet.rot += pet.vRot;
+
+        if (pet.y > canvas.height + 15) {
+          pet.y = -15;
+          pet.x = Math.random() * canvas.width;
+        }
+        if (pet.x < -15) pet.x = canvas.width + 15;
+        if (pet.x > canvas.width + 15) pet.x = -15;
+
+        ctx.save();
+        ctx.translate(pet.x, pet.y);
+        ctx.rotate(pet.rot);
+        ctx.globalAlpha = pet.alpha;
+        ctx.fillStyle = pet.color;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, pet.rx, pet.ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    function animar() {
+      ctx.fillStyle = "rgba(7, 4, 18, 0.26)";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      dibujarEstrellas();
+
+      if (fase === "ecg") {
+        dibujarEcg();
+      } else if (fase === "convergiendo" || fase === "corazon") {
+        dibujarCorazon();
+      }
+
+      dibujarPetalos();
+      requestAnimationFrame(animar);
+    }
+
+    window.addEventListener("resize", () => {
+      redimensionar();
+      crearEstrellas();
+      crearPetalos();
+      if (fase !== "esperando") {
+        crearParticulasCorazon();
+      }
+    });
+
+    redimensionar();
+    crearEstrellas();
+    crearPetalos();
+    animar();
+  </script>
+</body>
+</html>
