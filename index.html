@@ -1,0 +1,198 @@
+<!DOCTYPE html> <!--Avisa al navegador que este archivo usa HTML estándar moderno y no versiones antiguas-->
+<html lang="es"> <!-- Abre todo el documento HTML e indica que el idioma principal es español -->
+<head> <!--Contiene información de configuración de la página (no se dibuja dentro del área visible)-->
+    <meta charset="UTF-8"> <!--Permite que se muestren bien tildes, la ñ y símbolos como Ú o &-->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /> <!--Hace que el ancho se adapte bien en pantallas de celular y en la vista móvil del navegador.-->
+    <title>Corazon de particulas</title>
+    <style> /*Abre la zona donde escribiremos las reglas de diseño en CSS*/
+    * {                             
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: #04020a;
+      color: #d70e0e;
+      font-family: system-ui, sans-serif;
+      height: 100vh;
+      display: flex;
+      align-items: center; 
+      justify-content: center;
+      padding: 10px
+    }
+    
+    .marco {
+      position: relative;
+      width: 100%;
+      max-width: 390px;
+      height: 100%;
+      max-height: 844px;
+      background: #070214;
+      border-radius: 36px;
+      border: 2px solid rgba(255,150,230,0.3);
+      padding: 24px 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      overflow: hidden;
+    }
+
+    canvas {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+    }
+
+    .titulo {
+      position: relative;
+      z-index: 1;
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-shadow: 0 0 14px #66bfff
+    }
+
+    .controles {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+      background: rgb(32, 23, 23);
+      padding: 12px;
+      border-radius: 18px;
+    }
+
+    input {
+      width: 120px;
+      padding: 8px 10px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 150, 230, 0.35);
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      outline: none;
+    }
+
+    button {
+      padding: 8px 14px;
+      border: none;
+      border-radius: 12px;
+      background: #b84dff;
+      color: #fff;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #a033f0;
+    }
+  </style>
+</head>
+<body>
+  <div class = "marco"> 
+    <div id="pareja" class="titulo"> Celar </div>
+    <canvas id="c"></canvas>
+    <div class = "controles">
+      <input id="nombre1" type="text" placeholder="nombre1" maxlength="14" />
+      <input id="nombre2" type="text" placeholder="Nombre 2" maxlength="14" />
+    <button onclick="iniciar()">Repetir</button>
+    </div> 
+  </div>
+  <script>
+    const canvas = document.getElementById("c");
+    const ctx = canvas.getContext("2d");
+    const marco = document.querySelector(".marco");
+
+    let particulas = [];
+    let estrellas = [];
+
+    function redimensionar() {
+      canvas.width = marco.clientWidth;
+      canvas.height = marco.clientHeight;
+    }
+
+    function puntoCorazon(t, escala) {
+      const x = 16 * Math.pow(Math.sin(t), 3);
+      const y = -(
+        13 * Math.cos(t) -
+        5 * Math.cos(2 * t) -
+        2 * Math.cos(3 * t) -
+        Math.cos(4 * t)
+      );
+      return {
+        x: canvas.width / 2 + x * escala,
+        y: canvas.height / 2 + y * escala - 20
+      };
+    }
+
+    function crearEstrellas() {
+      estrellas = Array.from({ length: 90 }, () => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        r: Math.random() * 1.6 + 0.4,
+        a: Math.random()
+      }));
+    }
+
+    function iniciar() {
+      const n1 = document.getElementById("nombre1").value.trim();
+      const n2 = document.getElementById("nombre2").value.trim();
+      document.getElementById("pareja").textContent = (n1 || n2)
+        ? `${n1 || "Tú"} & ${n2 || "Yo"}`
+        : "TÚ & YO";
+
+      const escala = Math.min(canvas.width, canvas.height) / 38;
+      particulas = Array.from({ length: 320 }, () => {
+        const destino = puntoCorazon(Math.random() * Math.PI * 2, escala);
+        return {
+          x: Math.random() * canvas.width,
+          y: canvas.height + Math.random() * 120,
+          tx: destino.x + (Math.random() - 0.5) * 10,
+          ty: destino.y + (Math.random() - 0.5) * 10,
+          size: Math.random() * 2.5 + 1,
+          color: Math.random() > 0.5 ? "#ff77e9" : "#c77dff",
+          vel: Math.random() * 0.04 + 0.02
+        };
+      });
+    }
+
+    function animar() {
+      ctx.fillStyle = "rgba(7, 5, 20, 0.22)";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      for (const s of estrellas) {
+        s.a += 0.02;
+        ctx.fillStyle = `rgba(255, 255, 255, ${0.3 + 0.5 * Math.sin(s.a)})`;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      for (const p of particulas) {
+        p.x += (p.tx - p.x) * p.vel;
+        p.y += (p.ty - p.y) * p.vel;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      requestAnimationFrame(animar);
+    }
+
+    window.addEventListener("resize", () => {
+      redimensionar();
+      crearEstrellas();
+      iniciar();
+    });
+
+    redimensionar();
+    crearEstrellas();
+    iniciar();
+    animar();
+  </script>
+</body>
+</html> 
